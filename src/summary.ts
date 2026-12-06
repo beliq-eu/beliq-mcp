@@ -27,11 +27,13 @@ interface Issue {
   severity: string
   location?: string
   message: string
+  hint?: { text: string }
 }
 
 function issueLine(issue: Issue): string {
   const where = issue.location ? ` at ${issue.location}` : ''
-  return `- ${issue.ruleId} (${issue.severity})${where}: ${issue.message}`
+  const hint = issue.hint ? ` Hint: ${issue.hint.text}` : ''
+  return `- ${issue.ruleId} (${issue.severity})${where}: ${issue.message}${hint}`
 }
 
 function plural(n: number, word: string): string {
