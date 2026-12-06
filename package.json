@@ -1,6 +1,6 @@
 {
   "name": "beliq-mcp",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "beliq MCP server: generate, validate, parse and convert EU e-invoices (XRechnung, ZUGFeRD, Factur-X, Peppol BIS) for MCP clients. Delivery through beliq is in development.",
   "mcpName": "io.github.beliq-eu/beliq-mcp",
   "license": "MIT",
