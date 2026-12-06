@@ -5,6 +5,22 @@ breaking change; the rest of its changes are in the git history between the
 version tags (https://github.com/beliq-eu/beliq-mcp/tags). 0.1.0 is on npm
 without a tag. Dates are the npm publish date, in UTC.
 
+## 0.6.0 - 2026-12-06
+
+- Breaking: the server needs Node.js 24 or later. `engines.node` and the MCPB
+  bundle's `compatibility.runtimes.node` say `>=24`. Before, they said
+  `>=20.15`.
+- `beliq_validate_einvoice`, and `beliq_generate_einvoice` with
+  `xrechnung`, return their result when a finding carries a `hint`. The API
+  adds that hint to a BR-CL-23 finding whose unit code is a German short
+  form such as `m2`, with the codes beliq suggests for it. Before, the output
+  schema did not allow the field, and an MCP client refused the result with
+  "Structured content does not match the tool's output schema". The text
+  summary adds the hint's text to its finding.
+- The `.mcpb` bundle installs the MCP SDK's HTTP-transport dependencies at
+  their patched releases (body-parser 2.4.0, hono 4.13.19, @hono/node-server
+  2.1.11, qs 6.17.1, fast-uri 3.1.9, ip-address 10.7.6).
+
 ## 0.5.1 - 2026-11-21
 
 - The npm and MCP Registry descriptions say that delivery through beliq is in

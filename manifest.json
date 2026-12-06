@@ -3,7 +3,7 @@
   "manifest_version": "0.3",
   "name": "beliq-mcp",
   "display_name": "beliq",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Generate, validate, parse, convert EU e-invoices via beliq; delivery through beliq is in development",
   "long_description": "beliq does five things with an e-invoice: generate, validate, parse, convert and deliver (in development). Until delivery through beliq is available, you send through the access point or portal you already use. This server lets an MCP client run the first four through the beliq API; no tool sends or files an invoice. It needs a beliq API key.",
   "author": {
