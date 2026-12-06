@@ -86,7 +86,7 @@ function startsLikePdf(document: unknown): boolean {
 }
 
 function recordingClient(
-  over: { validate?: ValidationResult; parse?: ParseResult; livemode?: boolean } = {}
+  over: { validate?: ValidationResult; generated?: ValidationResult; parse?: ParseResult; livemode?: boolean } = {}
 ): Recorder {
   const validateCalls: DocCall[] = []
   const parseCalls: DocCall[] = []
@@ -110,7 +110,7 @@ function recordingClient(
           contentType: 'application/pdf',
           bytes: new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]),
           sha256: 'pdf-sha256',
-          validationResult: GENERATED_VALIDATION,
+          validationResult: over.generated ?? GENERATED_VALIDATION,
           meta: { schematronVersion: 'XRechnung-2.5.0', pdfKind: 'hybrid', rulesetSha256: 'ruleset-1', livemode },
         }
       }
@@ -119,7 +119,7 @@ function recordingClient(
         bytes: Buffer.from(GENERATED_XML, 'utf8'),
         xml: GENERATED_XML,
         sha256: 'xml-sha256',
-        validationResult: GENERATED_VALIDATION,
+        validationResult: over.generated ?? GENERATED_VALIDATION,
         meta: { schematronVersion: 'XRechnung-2.5.0', rulesetSha256: 'ruleset-1', livemode },
       }
     },
@@ -160,6 +160,9 @@ async function connect(client: BeliqClient): Promise<Client> {
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   const c = new Client({ name: 'test-client', version: 'test' })
   await Promise.all([server.connect(serverTransport), c.connect(clientTransport)])
+  // A client that has listed the tools checks each structured result against the tool's
+  // advertised outputSchema, as MCP clients do. Without this, a field the schema forbids passes.
+  await c.listTools()
   return c
 }
 
@@ -236,6 +239,45 @@ describe('beliq MCP server (in-memory round-trip)', () => {
     const text = textOf(res)
     expect(text).toContain('INVALID')
     expect(text).toContain('BR-DE-15')
+    await c.close()
+  })
+
+  // The engine's hint for a German unit short form, as API document 0.34.0 shapes it.
+  const UNIT_HINT = {
+    value: 'm2',
+    candidates: [{ code: 'MTK', name: 'square metre' }],
+    text: 'The unit code "m2" is not on the UN/ECE Recommendation 20 and 21 code list. Suggested code for the German short form "m2": MTK (square metre).',
+  }
+  const HINTED_FINDING = {
+    ruleId: 'BR-CL-23',
+    severity: 'warning',
+    message: '[BR-CL-23]-Unit code MUST be coded according to the UN/ECE Recommendation 20 with Rec 21 extension',
+    hint: UNIT_HINT,
+  }
+
+  it('passes a finding hint on in the structured result and appends its text to the finding', async () => {
+    const base = load('validate-invalid.json') as ValidationResult
+    const answer = { ...base, warnings: [...base.warnings, HINTED_FINDING] } as ValidationResult
+    const c = await connect(recordingClient({ validate: answer }).client)
+    const res = await c.callTool({ name: 'beliq_validate_einvoice', arguments: { document: '<x/>' } })
+    expect(res.isError).toBeFalsy()
+    const sc = res.structuredContent as { warnings: Array<{ hint?: unknown }> }
+    expect(sc.warnings.at(-1)?.hint).toEqual(UNIT_HINT)
+    expect(textOf(res)).toContain(`- BR-CL-23 (warning): ${HINTED_FINDING.message} Hint: ${UNIT_HINT.text}`)
+    await c.close()
+  })
+
+  it('passes a finding hint on in the validationResult of a generated document', async () => {
+    // xrechnung answers 200 with BR-CL-23 as a warning, so the hint rides on a successful generate.
+    const generated = { ...GENERATED_VALIDATION, warnings: [HINTED_FINDING] } as unknown as ValidationResult
+    const c = await connect(recordingClient({ generated }).client)
+    const res = await c.callTool({
+      name: 'beliq_generate_einvoice',
+      arguments: { invoice: MINIMAL_INVOICE, standard: 'xrechnung' },
+    })
+    expect(res.isError).toBeFalsy()
+    const sc = res.structuredContent as { validationResult: { warnings: Array<{ hint?: unknown }> } }
+    expect(sc.validationResult.warnings[0].hint).toEqual(UNIT_HINT)
     await c.close()
   })
 

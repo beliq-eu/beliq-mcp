@@ -44,11 +44,22 @@ export const validateInputShape = {
     .describe('Also apply the French CTC rules (BR-FR-CTC) during validation.'),
 }
 
+const hintShape = z
+  .object({
+    value: z.string(),
+    candidates: z.array(z.object({ code: z.string(), name: z.string() })),
+    text: z.string(),
+  })
+  .describe(
+    "Present when beliq recognises the rejected value, such as the German unit short form m2 on BR-CL-23: the codes beliq suggests, each with its name in the code list. The mapping is beliq's reading of trade usage, not an official one. Ask the user which code matches what was invoiced; do not pick one for them."
+  )
+
 const issueShape = z.object({
   ruleId: z.string(),
   severity: z.string(),
   location: z.string().optional(),
   message: z.string(),
+  hint: hintShape.optional(),
 })
 
 const text = (): z.ZodOptional<z.ZodString> => z.string().optional()
