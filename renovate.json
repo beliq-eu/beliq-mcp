@@ -53,12 +53,13 @@
       "automerge": false
     },
     {
-      "description": "mcp-publisher, which release.yml's registry job downloads. Its tags carry a `v` the workflow adds itself, so the version is read without it. No automerge: the same commit has to move MCP_PUBLISHER_SHA256 to the new release's checksums file, which Renovate cannot do, and the release job refuses a download whose hash does not match.",
+      "description": "mcp-publisher, which release.yml's registry job downloads. Its tags carry a `v` the workflow adds itself, so the version is read without it. A branch of its own and no automerge: the same commit has to move MCP_PUBLISHER_SHA256 to the new release's checksums file, which Renovate cannot do, and CI's `publisher-pin` job fails until it does. In the shared patch group it would hold every other patch back with it.",
       "matchDepNames": [
         "modelcontextprotocol/registry"
       ],
       "extractVersion": "^v(?<version>\\d+\\.\\d+\\.\\d+)$",
-      "automerge": false
+      "automerge": false,
+      "groupName": "mcp-publisher"
     }
   ]
 }

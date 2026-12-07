@@ -116,18 +116,32 @@ jobs:
           BELIQ_API_KEY: ${{ secrets.BELIQ_API_KEY }}
         run: npm run test:integration
 
-  guard:
-    uses: beliq-eu/.github/.github/workflows/guard.yml@ec02f79412b86d8b73cef77a8906b219c03489b5 # main
-
-  # Branch protection requires this one check instead of each leg of the `test` matrix, so
-  # adding or dropping a version needs no change there. It passes only when every leg passed.
-  ci-ok:
-    if: ${{ always() }}
-    needs: [test]
+  # release.yml runs only on a tag, so a pull request that moves MCP_PUBLISHER_VERSION
+  # without its hash would otherwise be green and break the next release.
+  publisher-pin:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Every leg of the test matrix passed
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: MCP_PUBLISHER_SHA256 is the pinned release's own hash
+        run: scripts/check-publisher-pin.sh
+
+  guard:
+    uses: beliq-eu/.github/.github/workflows/guard.yml@ec02f79412b86d8b73cef77a8906b219c03489b5 # main
+
+  # Branch protection requires this one check instead of each leg of the `test` matrix and
+  # `publisher-pin`, so adding or dropping a version needs no change there. It passes only
+  # when all of them passed.
+  ci-ok:
+    if: ${{ always() }}
+    needs: [test, publisher-pin]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every leg of the test matrix and the publisher pin passed
         env:
-          RESULT: ${{ needs.test.result }}
-        run: test "$RESULT" = success
+          TEST: ${{ needs.test.result }}
+          PIN: ${{ needs.publisher-pin.result }}
+        run: test "$TEST" = success && test "$PIN" = success
