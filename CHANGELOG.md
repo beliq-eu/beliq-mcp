@@ -25,6 +25,12 @@ without a tag. Dates are the npm publish date, in UTC.
   in the npm package and the MCPB bundle.
 - `beliq_check_account` reports a refused key as `403 INVALID_API_KEY`, the
   status and code the API sends. Before, its text said 401.
+- `beliq_parse_einvoice` returns its result for a PDF. Since the API added
+  `pdfInput` to the parse result, which embedded file the invoice was read
+  from, the output schema did not allow the field, and an MCP client refused
+  the result with "Structured content does not match the tool's output
+  schema". The text summary names the file and says the PDF itself was not
+  checked.
 - `@beliq/sdk` ^0.7.7.
 
 ## 0.6.0 - 2026-12-06

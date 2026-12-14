@@ -121,6 +121,7 @@ The structured result carries every field of the API's validation result. Its sh
 
 - `format`, `profileDetected` and `profileUrn` report the detected syntax and profile; `businessProcessId` and `franceCtcDetected` are present when the document states them.
 - `invoice` is the extracted invoice object, with EN 16931 fields such as number, dates, currency, seller, buyer, lines and totals. [The parse reference](https://docs.beliq.eu/api-reference/parse/) lists every field. A field the API holds no value for is left out.
+- `pdfInput` is present when the document was a PDF: `attachmentName`, `attachmentFoundBy` and `attachmentCandidates` say which embedded file the invoice was read from, and `containerChecked` is always false because the PDF itself is not checked. The text summary says so.
 - `warnings` says what the document holds and the parsed invoice does not: each entry has a `code`, a `message`, and, by code, a `field`, the `terms` (EN 16931 business groups) or the `elements` (paths with counts) concerned. The text summary lists them.
 
 `beliq_generate_einvoice` returns a short text summary (with the XML document appended for XML output) plus a structured result:

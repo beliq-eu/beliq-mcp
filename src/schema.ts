@@ -21,6 +21,19 @@ import {
 // enums do. GET /v1/rulesets carries the badge saying how deep each format's
 // check goes.
 
+/** Which file of a PDF the API read, on validate and parse alike. */
+function pdfInputShape(description: string) {
+  return z
+    .object({
+      containerChecked: z.boolean(),
+      attachmentName: z.string().optional(),
+      attachmentFoundBy: z.string(),
+      attachmentCandidates: z.number(),
+    })
+    .optional()
+    .describe(description)
+}
+
 export const validateInputShape = {
   document: z
     .string()
@@ -116,17 +129,9 @@ const validationResultShape = {
   rulesetFellBack: z.boolean().optional(),
   rulesetSunsetsOn: text(),
   rulesetSupersededOn: text(),
-  pdfInput: z
-    .object({
-      containerChecked: z.boolean(),
-      attachmentName: z.string().optional(),
-      attachmentFoundBy: z.string(),
-      attachmentCandidates: z.number(),
-    })
-    .optional()
-    .describe(
-      'Present when the document was a PDF: which embedded file the verdict is about. containerChecked is always false, because the PDF itself is not checked.'
-    ),
+  pdfInput: pdfInputShape(
+    'Present when the document was a PDF: which embedded file the verdict is about. containerChecked is always false, because the PDF itself is not checked.'
+  ),
   sha256: text(),
   rulesetSha256: text(),
   rulesetArtifacts: z
@@ -185,6 +190,9 @@ export const parseOutputShape = {
   businessProcessId: text(),
   franceCtcDetected: z.boolean().optional(),
   invoice: z.record(z.string(), z.unknown()),
+  pdfInput: pdfInputShape(
+    'Present when the document was a PDF: which embedded file the invoice was read from. containerChecked is always false, because the PDF itself is not checked.'
+  ),
   warnings: z
     .array(
       z.object({
