@@ -59,6 +59,6 @@ When the user wants an agent to set up their beliq organization, add a second en
 }
 ```
 
-The user creates the admin key in the beliq dashboard, on the API Keys page under Admin keys, and replaces the placeholder themselves, as in step 3. Ask the user which folder new secrets should go to; `beliq_create_api_key` writes each one to its `secrets/` subfolder, readable by the user only. Never read a secret file, and never put its content into a command, a config file or the chat. Leave out `BELIQ_SECRET_DELIVERY`.
+The admin key comes from the beliq dashboard, on the API Keys page under Admin keys; https://docs.beliq.eu/api-reference/management/ says which organizations can create one. The user replaces the placeholder themselves, as in step 3. Ask the user which folder new secrets should go to; `beliq_create_api_key` writes each one to its `secrets/` subfolder, readable by the user only. Never read a secret file, and never put its content into a command, a config file or the chat. Leave out `BELIQ_SECRET_DELIVERY`.
 
 Test with `beliq_check_account`: it works when it reports the organization and when the admin key expires.

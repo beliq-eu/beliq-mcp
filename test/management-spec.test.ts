@@ -59,3 +59,22 @@ describe('compareManagement', () => {
     expect(found.some((p: string) => p.startsWith('/paths/~1v1~1org/get/responses/403/'))).toBe(true)
   })
 })
+
+// The setup statuses are typed into the README, the setup skill and the tool's
+// description. Each text has to name every status the vendored document lists.
+describe('the setup statuses in the texts', () => {
+  const statuses: string[] = vendored()
+    .paths['/v1/setup'].get.responses['200'].content['application/json'].schema.properties.data.properties.items.items.properties.status.anyOf.map(
+      (s: { enum: string[] }) => s.enum[0]
+    )
+  const read = (...parts: string[]) => readFileSync(path.join(here, '..', ...parts), 'utf8')
+  it.each([['README.md'], ['skill', 'beliq-setup-account', 'SKILL.md']])('%s lists every status', (...parts) => {
+    const code = statuses.map((s) => `\`${s}\``)
+    const list = `${code.slice(0, -1).join(', ')} or ${code[code.length - 1]}`
+    expect(read(...parts)).toContain(`Each item is ${list},`)
+  })
+  it('the setup tool description lists every status', () => {
+    const list = `${statuses.slice(0, -1).join(', ')}, or ${statuses[statuses.length - 1]}`
+    expect(read('src', 'admin', 'register.ts')).toContain(`each item is ${list} (`)
+  })
+})

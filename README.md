@@ -77,7 +77,7 @@ Add to `~/.cursor/mcp.json` (or a project `.cursor/mcp.json`) using the same `mc
 
 ## Admin mode
 
-With an admin key in `BELIQ_ADMIN_API_KEY`, the server manages the organization instead of handling documents. An admin key is created in the beliq dashboard, on the API Keys page under Admin keys; an admin key cannot create another. [The Management reference](https://docs.beliq.eu/api-reference/management/) describes the key and the routes these tools call.
+With an admin key in `BELIQ_ADMIN_API_KEY`, the server manages the organization instead of handling documents. An admin key comes from the beliq dashboard, on the API Keys page under Admin keys, and an admin key cannot create another. [The Management reference](https://docs.beliq.eu/api-reference/management/) says which organizations can create one, and describes the routes these tools call.
 
 Run the admin server as its own entry, in a client project of its own, never beside the document server. The document tools read invoices from strangers, and text inside an invoice must not reach tools that create keys.
 
@@ -90,7 +90,7 @@ The admin tools:
 - **`beliq_check_account`** - the organization, its plan, what the key may do, and when the key expires. Within 14 days of the expiry it adds a warning. Calls `GET /v1/org`.
 - **`beliq_get_setup_status`** - the setup checklist from `GET /v1/setup`. Each item is `done`, `todo` or `human`, and required or optional; a `human` item is a person's step in the dashboard, with its link.
 - **`beliq_list_api_keys`**, **`beliq_get_api_key`** - the organization's keys, without secrets.
-- **`beliq_create_api_key`** - a data key, `live` or `test`. The secret goes to `<BELIQ_OUTPUT_DIR>/secrets/<key id>.key`, mode 600, in a folder of mode 700 that holds a `.gitignore` ignoring everything in it. The result gives the path and never the secret. The tool refuses a `secrets/` folder that is a link, belongs to another user, or is open to others, and it never overwrites a file. If the secret cannot be written after the key was created, the tool revokes that key. On Windows the file takes the folder's permissions.
+- **`beliq_create_api_key`** - a data key, `live` or `test`. The secret goes to `<BELIQ_OUTPUT_DIR>/secrets/<key id>.key`, mode 600, in a folder of mode 700 that holds a `.gitignore` ignoring everything in it. The result gives the path and never the secret. The tool refuses a `secrets/` folder that is a link, belongs to another user, or is open to others, and it never overwrites a file. If the secret cannot be written after the key was created, the tool tries to revoke that key and says whether that worked. On Windows the tool checks neither the folder's owner nor its mode, and the file takes the folder's permissions.
 - **`beliq_revoke_api_key`** - revokes a data key that an admin key created. Keys created in the dashboard, and admin keys, are revoked in the dashboard.
 
 `BELIQ_SECRET_DELIVERY=inline` puts the secret into the tool result instead, for an agent that cannot read files where the server runs. The secret then passes through the model's context and its provider. Set it only where that is acceptable.

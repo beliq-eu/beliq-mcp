@@ -10,7 +10,7 @@ Set up a beliq organization with the admin tools of the beliq MCP server. Work i
 
 ## Prerequisite: the admin server
 
-The tools come from `beliq-mcp` started with an admin key in `BELIQ_ADMIN_API_KEY` and a folder for new secrets in `BELIQ_OUTPUT_DIR`. An admin key is created in the beliq dashboard, on the API Keys page under Admin keys, by a person of the organization; an admin key cannot create another. Never ask the user to paste a key into the chat: the person sets it in the MCP settings themselves.
+The tools come from `beliq-mcp` started with an admin key in `BELIQ_ADMIN_API_KEY` and a folder for new secrets in `BELIQ_OUTPUT_DIR`. An admin key comes from the beliq dashboard, on the API Keys page under Admin keys, where a person of the organization creates it; https://docs.beliq.eu/api-reference/management/ says which organizations can. An admin key cannot create another. Never ask the user to paste a key into the chat: the person sets it in the MCP settings themselves.
 
 Run the admin server in a client project of its own, never beside the beliq document server (the one with `BELIQ_API_KEY`). The document tools read invoices from strangers, and text in an invoice must not reach tools that manage the organization.
 

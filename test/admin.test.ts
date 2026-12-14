@@ -7,7 +7,7 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
-import { createAdminClient, type AdminOrg, type CreatedApiKey, type ManagedApiKey, type SetupStatus } from '../src/admin/client.js'
+import { createAdminClient, type AdminErrorCode, type AdminOrg, type CreatedApiKey, type ManagedApiKey, type SetupStatus } from '../src/admin/client.js'
 import { registerAdminTools } from '../src/admin/register.js'
 import { runCreateApiKey, type AdminDeps } from '../src/admin/run.js'
 
@@ -63,7 +63,7 @@ type Reply = { status: number; body: unknown }
 type Route = (req: Seen) => Reply | undefined
 
 const ok = (data: unknown, status = 200): Reply => ({ status, body: { success: true, data } })
-const fail = (status: number, code: string, message: string): Reply => ({ status, body: { success: false, error: { code, message } } })
+const fail = (status: number, code: AdminErrorCode, message: string): Reply => ({ status, body: { success: false, error: { code, message } } })
 
 let api: Server | undefined
 let seen: Seen[] = []
@@ -300,5 +300,28 @@ describe('a create whose answer never arrives', () => {
     api.closeAllConnections()
     expect(res.isError).toBe(true)
     expect(textOf(res)).toContain('call beliq_list_api_keys before trying again')
+  })
+})
+
+describe('a redirect from the API', () => {
+  it('is not followed, so the admin key never reaches another host', async () => {
+    let elsewhereSaw: string | undefined = 'not called'
+    const elsewhere = createServer((req, res) => {
+      elsewhereSaw = req.headers['x-api-key'] as string | undefined
+      res.end('{}')
+    })
+    await new Promise<void>((resolve) => elsewhere.listen(0, '127.0.0.1', resolve))
+    const target = `http://127.0.0.1:${(elsewhere.address() as AddressInfo).port}/v1/org`
+    api = createServer((_req, res) => {
+      res.writeHead(302, { Location: target })
+      res.end()
+    })
+    await new Promise<void>((resolve) => api!.listen(0, '127.0.0.1', resolve))
+    const c = await connect(`http://127.0.0.1:${(api.address() as AddressInfo).port}`, { outputDir: tmp, secretDelivery: 'file' })
+    const res = await c.callTool({ name: 'beliq_check_account', arguments: {} })
+    await new Promise<void>((resolve) => elsewhere.close(() => resolve()))
+    expect(elsewhereSaw).toBe('not called')
+    expect(res.isError ?? (res.structuredContent as { ok?: boolean }).ok === false).toBe(true)
+    await c.close()
   })
 })

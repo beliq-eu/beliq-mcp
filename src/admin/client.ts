@@ -55,6 +55,8 @@ export function createAdminClient(config: Pick<AdminConfig, 'adminApiKey' | 'bas
       method,
       headers: { Accept: 'application/json', ...authHeader, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
+      // fetch keeps X-API-Key across a redirect to another host; the management routes never redirect.
+      redirect: 'error',
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     })
     const text = await res.text()

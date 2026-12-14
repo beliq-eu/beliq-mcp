@@ -10,6 +10,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { BeliqApiError } from '@beliq/sdk'
 import type {
   AccountInfo,
+  ApiErrorCode,
   ConvertResult,
   GenerateInput,
   GenerateResult,
@@ -864,7 +865,7 @@ describe('beliq MCP server (in-memory round-trip)', () => {
         throw new Error('unused')
       },
       me: async () => {
-        throw new BeliqApiError('The provided API key is invalid or has been revoked.', { status: 403, code: 'INVALID_API_KEY' })
+        throw new BeliqApiError('The provided API key is invalid or has been revoked.', { status: 403, code: 'INVALID_API_KEY' satisfies ApiErrorCode })
       },
     }
     const c = await connect(client)
