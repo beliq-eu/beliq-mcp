@@ -110,7 +110,10 @@ export function summarizeParse(result: ParseResult): string {
     invoice?.totalGrossAmount != null
       ? `, gross ${invoice.totalGrossAmount} ${invoice.currencyCode ?? ''}`.trimEnd()
       : ''
-  const head = `Parsed a ${result.format}${profile} document: ${number}, ${plural(lines, 'line')}${gross}.`
+  const parsed = `Parsed a ${result.format}${profile} document: ${number}, ${plural(lines, 'line')}${gross}.`
+  // The SDK's line speaks of a verdict, which parse does not give.
+  const pdf = pdfInputLine(result)?.replace('the verdict is about the embedded XML', 'the invoice was read from the embedded XML')
+  const head = pdf ? `${parsed}\n${pdf}` : parsed
 
   const warnings = result.warnings ?? []
   if (warnings.length === 0) return head

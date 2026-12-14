@@ -14,6 +14,8 @@ beliq does five things with an e-invoice: generate, validate, parse, convert and
 - **`beliq_convert_einvoice`** - convert a document from one EN 16931 format to another. An XML source comes back as XML, inline, for every target, `facturx` and `zugferd` included. A hybrid PDF source sent to `facturx` or `zugferd` comes back as a PDF, written to `outputPath`: the PDF as sent, its container not checked, when its embedded XML already is the target; otherwise that PDF re-wrapped around the converted XML and passed by veraPDF against PDF/A-3b. With a test key the PDF is watermarked after any veraPDF check. [The convert reference](https://docs.beliq.eu/api-reference/convert/#a-pdf-sent-for-a-zugferd-or-factur-x-target) has the detail. Reports how many source elements the engine recorded as having no target equivalent.
 - **`beliq_check_account`** - verify the configured API key and report the plan, the remaining quota, and whether the key is live or a `blq_test_` sandbox key, whose quota is the sandbox allowance. Calls `GET /v1/me`, which draws no quota; useful as a connection and credential smoke test.
 
+With an admin key instead of a data key, the server offers the [admin tools](#admin-mode) instead of these.
+
 ## Installation
 
 Requires Node.js >= 24. Published to npm, so clients can run it with `npx`:
@@ -32,9 +34,14 @@ An AI agent that installs the server for a user (Cline, for example) follows [ll
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
-| `BELIQ_API_KEY` | yes | - | API key from the beliq dashboard (API Keys). |
+| `BELIQ_API_KEY` | this or `BELIQ_ADMIN_API_KEY` | - | Data API key from the beliq dashboard (API Keys). Starts the document tools. |
+| `BELIQ_ADMIN_API_KEY` | this or `BELIQ_API_KEY` | - | Admin API key (`blq_admin_`). Starts the [admin tools](#admin-mode) instead. |
+| `BELIQ_OUTPUT_DIR` | in admin mode, to create a key | - | Absolute path of an existing folder. New secrets go to its `secrets/` subfolder. |
+| `BELIQ_SECRET_DELIVERY` | no | `file` | Admin mode: `file`, or `inline` to put a new secret into the tool result. |
 | `BELIQ_AUTH` | no | `header` | How the key is sent: `header` (X-API-Key) or `bearer` (Authorization: Bearer). |
 | `BELIQ_BASE_URL` | no | `https://api.beliq.eu` | The base URL the server sends its API requests to. |
+
+The server refuses to start with both keys set, with an admin key in `BELIQ_API_KEY`, or with a data key in `BELIQ_ADMIN_API_KEY`, and names the right variable.
 
 ## Client setup
 
@@ -68,6 +75,30 @@ Or add to `claude_desktop_config.json` (Settings > Developer > Edit Config):
 
 Add to `~/.cursor/mcp.json` (or a project `.cursor/mcp.json`) using the same `mcpServers` block shown for Claude Desktop.
 
+## Admin mode
+
+With an admin key in `BELIQ_ADMIN_API_KEY`, the server manages the organization instead of handling documents. An admin key comes from the beliq dashboard, on the API Keys page under Admin keys, and an admin key cannot create another. [The Management reference](https://docs.beliq.eu/api-reference/management/) says which organizations can create one, and describes the routes these tools call.
+
+Run the admin server as its own entry, in a client project of its own, never beside the document server. The document tools read invoices from strangers, and text inside an invoice must not reach tools that create keys.
+
+```
+claude mcp add beliq-admin -e BELIQ_ADMIN_API_KEY=blq_admin_your-key -e BELIQ_OUTPUT_DIR=/absolute/folder -- npx -y beliq-mcp
+```
+
+The admin tools:
+
+- **`beliq_check_account`** - the organization, its plan, what the key may do, and when the key expires. Within 14 days of the expiry it adds a warning. Calls `GET /v1/org`.
+- **`beliq_get_setup_status`** - the setup checklist from `GET /v1/setup`. Each item is `done`, `todo` or `human`, and required or optional; a `human` item is a person's step in the dashboard, with its link.
+- **`beliq_list_api_keys`**, **`beliq_get_api_key`** - the organization's keys, without secrets.
+- **`beliq_create_api_key`** - a data key, `live` or `test`. The secret goes to `<BELIQ_OUTPUT_DIR>/secrets/<key id>.key`, mode 600, in a folder of mode 700 that holds a `.gitignore` ignoring everything in it. The result gives the path and never the secret. The tool refuses a `secrets/` folder that is a link, belongs to another user, or is open to others, and it never overwrites a file. If the secret cannot be written after the key was created, the tool tries to revoke that key and says whether that worked. On Windows the tool checks neither the folder's owner nor its mode, and the file takes the folder's permissions.
+- **`beliq_revoke_api_key`** - revokes a data key that an admin key created. Keys created in the dashboard, and admin keys, are revoked in the dashboard.
+
+`BELIQ_SECRET_DELIVERY=inline` puts the secret into the tool result instead, for an agent that cannot read files where the server runs. The secret then passes through the model's context and its provider. Set it only where that is acceptable.
+
+The admin tools are marked `openWorldHint: false`; the reads are `readOnlyHint: true`, and revoke is `destructiveHint: true`. The prompt **`beliq_setup_account`** walks an agent through the setup: read the status, ask what applies, create what the tools can, verify, and hand the rest to a person. Its text is the setup skill below.
+
+The MCPB bundle for Claude Desktop asks for a data key and starts the document tools.
+
 ## Reading a result
 
 `beliq_validate_einvoice` returns a short text verdict plus a structured result:
@@ -90,6 +121,7 @@ The structured result carries every field of the API's validation result. Its sh
 
 - `format`, `profileDetected` and `profileUrn` report the detected syntax and profile; `businessProcessId` and `franceCtcDetected` are present when the document states them.
 - `invoice` is the extracted invoice object, with EN 16931 fields such as number, dates, currency, seller, buyer, lines and totals. [The parse reference](https://docs.beliq.eu/api-reference/parse/) lists every field. A field the API holds no value for is left out.
+- `pdfInput` is present when the document was a PDF: `attachmentName`, `attachmentFoundBy` and `attachmentCandidates` say which embedded file the invoice was read from, and `containerChecked` is always false because the PDF itself is not checked. The text summary says so.
 - `warnings` says what the document holds and the parsed invoice does not: each entry has a `code`, a `message`, and, by code, a `field`, the `terms` (EN 16931 business groups) or the `elements` (paths with counts) concerned. The text summary lists them.
 
 `beliq_generate_einvoice` returns a short text summary (with the XML document appended for XML output) plus a structured result:
@@ -127,20 +159,24 @@ A tool call retries a short failure of the beliq API for up to 10 seconds, and g
 
 beliq does not charge a repeat of a charged generate, validate, parse or convert request within 15 minutes of the charge, up to 10 repeats; when it cannot read or write its record of charged requests, it charges every attempt. The 15 minutes and the 10 repeats are beliq's own choice; no standard sets them. [Repeated requests are not charged again](https://docs.beliq.eu/api-reference/errors/#repeated-requests-are-not-charged-again) says what makes two requests the same. The generate and convert tools stay marked as not idempotent, since a repeat after that window is charged again.
 
-## Agent skill
+## Agent skills
 
-[`skill/SKILL.md`](./skill/SKILL.md) is a portable agent skill that teaches a model when to validate, how to read `errors`/`warnings`, and how to report a verdict with its check depth, using the tools above. Drop it into a skills directory for an agent that should validate invoices on request.
+Both skills ship in the npm package and the MCPB bundle. Drop one into a skills directory for an agent that should do its job on request.
+
+- [`skill/SKILL.md`](./skill/SKILL.md) teaches a model when to validate, how to read `errors`/`warnings`, and how to report a verdict with its check depth, using the document tools.
+- [`skill/beliq-setup-account/SKILL.md`](./skill/beliq-setup-account/SKILL.md) sets up an organization with the admin tools. It is also the text of the `beliq_setup_account` prompt.
 
 ## Development
 
-This server depends on the published [`@beliq/sdk`](https://www.npmjs.com/package/@beliq/sdk), which carries the request, transport, and result-shaping logic. `package-lock.json` is committed, and CI and the release build install from it with `npm ci`.
+This server depends on the published [`@beliq/sdk`](https://www.npmjs.com/package/@beliq/sdk), which carries the request, transport, and result-shaping logic of the document tools. The SDK refuses an admin key, so admin mode has a small client of its own (`src/admin/client.ts`). Its types are generated from `openapi.management.json`, the Management part of the deployed API document. `package-lock.json` is committed, and CI and the release build install from it with `npm ci`.
 
 - `npm install`
 - `npm run build` - compile to `dist/`
 - `npm run typecheck` - src and tests
 - `npm run lint` - ESLint with type information, whole repository
-- `npm test` - unit tests (result summary) and an in-memory MCP round-trip with a fake SDK client
+- `npm test` - unit tests (result summary), an in-memory MCP round-trip with a fake SDK client, and one in admin mode against a local HTTP server
 - `BELIQ_API_KEY=your-key npm run test:integration` - live smoke tests against the real API
+- `npm run sync:spec && npm run gen:types` - refresh `openapi.management.json` from the deployed API document and regenerate `src/generated/management.ts`. `npm run openapi:check` fails when the generated file is stale, and `npm run spec:drift` (the `Spec drift` workflow) fails when the vendored part and the deployed one differ.
 
 Run the built server directly for a quick check:
 

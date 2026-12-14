@@ -41,5 +41,24 @@ Never put the key into a shell command, a script, a test request or a log, and d
 When the user says the key is in place, call the `beliq_check_account` tool. Do not test with `curl` or another request of your own: the tool sends the key from the settings file, so the key never appears in the conversation. The call draws no quota.
 
 - It works when it reports the plan, the remaining quota, and whether the key is live or a `blq_test_` sandbox key.
-- `beliq API key rejected (401)` means the placeholder or a wrong key is still in the file. Ask the user to check the file. Do not ask them to paste the key.
+- `beliq API key rejected (403 INVALID_API_KEY)` means the placeholder or a wrong key is still in the file. Ask the user to check the file. Do not ask them to paste the key.
 - If the client lists no beliq tools, ask the user to restart the MCP server or the client.
+
+## Admin mode: a second server entry
+
+When the user wants an agent to set up their beliq organization, add a second entry, `beliq-admin`, in a client project of its own, never in the same project as the `beliq` entry above. The document tools read invoices from strangers, and text inside an invoice must not reach tools that create keys.
+
+```json
+"beliq-admin": {
+  "command": "npx",
+  "args": ["-y", "beliq-mcp"],
+  "env": {
+    "BELIQ_ADMIN_API_KEY": "PASTE_YOUR_BELIQ_ADMIN_API_KEY_HERE",
+    "BELIQ_OUTPUT_DIR": "/absolute/path/to/an/existing/folder"
+  }
+}
+```
+
+The admin key comes from the beliq dashboard, on the API Keys page under Admin keys; https://docs.beliq.eu/api-reference/management/ says which organizations can create one. The user replaces the placeholder themselves, as in step 3. Ask the user which folder new secrets should go to; `beliq_create_api_key` writes each one to its `secrets/` subfolder, readable by the user only. Never read a secret file, and never put its content into a command, a config file or the chat. Leave out `BELIQ_SECRET_DELIVERY`.
+
+Test with `beliq_check_account`: it works when it reports the organization and when the admin key expires.
