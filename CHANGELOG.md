@@ -5,7 +5,11 @@ breaking change; the rest of its changes are in the git history between the
 version tags (https://github.com/beliq-eu/beliq-mcp/tags). 0.1.0 is on npm
 without a tag. Dates are the npm publish date, in UTC.
 
-## 0.7.0 - 2026-12-14
+## 0.7.1 - 2026-12-14
+
+0.7.0 was tagged but never published: its release run stopped at a test that
+read the output of `npm pack --json` in npm 11's shape, and the release job
+runs npm 12. 0.7.1 carries 0.7.0's changes and that test's fix.
 
 - Admin mode. With an admin key (`blq_admin_`) in the new variable
   `BELIQ_ADMIN_API_KEY`, the server offers admin tools instead of the
