@@ -17,8 +17,9 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ BELIQ_API_KEY: DATA, BELIQ_ADMIN_API_KEY: ADMIN })).toThrow(/both set/)
   })
 
-  it('refuses a data key in BELIQ_ADMIN_API_KEY', () => {
-    expect(() => loadConfig({ BELIQ_ADMIN_API_KEY: DATA })).toThrow(/not an admin key.*BELIQ_API_KEY/)
+  it('refuses a data key, or a placeholder, in BELIQ_ADMIN_API_KEY', () => {
+    expect(() => loadConfig({ BELIQ_ADMIN_API_KEY: 'PASTE_YOUR_BELIQ_ADMIN_API_KEY_HERE' })).toThrow(/does not hold an admin key/)
+    expect(() => loadConfig({ BELIQ_ADMIN_API_KEY: DATA })).toThrow(/does not hold an admin key/)
   })
 
   it('refuses a secret delivery other than file or inline', () => {

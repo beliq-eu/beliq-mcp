@@ -4,7 +4,9 @@
 // operations, so an addition is drift as much as a removal.
 //
 // BELIQ_OPENAPI_PATH reads a local document instead of the deployed one. A
-// network failure is a soft pass (warn, exit 0) so a hiccup never cries wolf.
+// network failure or a gateway status (502, 503, 504) is a soft pass (warn,
+// exit 0) so a hiccup never cries wolf; any other non-2xx answer fails, since
+// a moved or broken document would otherwise hide drift.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -20,14 +22,22 @@ const local = process.env.BELIQ_OPENAPI_PATH;
 if (local) {
   text = readFileSync(local, 'utf8');
 } else {
+  let res;
   try {
-    const res = await fetch(LIVE_URL);
-    if (!res.ok) throw new Error(`status ${res.status}`);
-    text = await res.text();
+    res = await fetch(LIVE_URL);
   } catch (err) {
     console.warn(`could not reach ${LIVE_URL} (${err.message}); skipping the drift check`);
     process.exit(0);
   }
+  if ([502, 503, 504].includes(res.status)) {
+    console.warn(`${LIVE_URL} answered ${res.status}; skipping the drift check`);
+    process.exit(0);
+  }
+  if (!res.ok) {
+    console.error(`${LIVE_URL} answered ${res.status}, so the drift check cannot run.`);
+    process.exit(1);
+  }
+  text = await res.text();
 }
 
 const deployed = extractManagement(JSON.parse(text));

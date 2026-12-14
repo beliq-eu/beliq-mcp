@@ -1,6 +1,8 @@
 // Starts the server from an unpacked MCPB bundle the way the manifest tells a
-// client to, and checks that it lists the same tools as the build in dist/, in
-// document mode and in admin mode, and that both skills are in the bundle.
+// client to, and checks that it lists the same tools as the build in dist/,
+// and that both skills are in the bundle. The manifest offers only a data key,
+// so a bundle user gets document mode; the admin run only proves the bundle's
+// files are complete enough for admin mode, whose prompt reads the setup skill.
 // Unpack the bundle outside this repo: inside it, Node would resolve a
 // dependency the bundle lacks from this repo's node_modules, and the check
 // would pass on a broken bundle.

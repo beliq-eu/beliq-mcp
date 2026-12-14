@@ -3,13 +3,13 @@ import { createServer, type IncomingMessage, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
-import { chmod, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { createAdminClient, type AdminOrg, type CreatedApiKey, type ManagedApiKey, type SetupStatus } from '../src/admin/client.js'
 import { registerAdminTools } from '../src/admin/register.js'
-import type { AdminDeps } from '../src/admin/run.js'
+import { runCreateApiKey, type AdminDeps } from '../src/admin/run.js'
 
 // A full MCP round trip in admin mode: the real admin client sends real HTTP
 // requests to a local server that answers like the management routes, with
@@ -179,7 +179,7 @@ describe('admin mode (in-memory round trip over real HTTP)', () => {
     const c = await connect(baseUrl, { outputDir: tmp, secretDelivery: 'file' })
     const res = await c.callTool({ name: 'beliq_check_account', arguments: {} })
     expect(res.structuredContent).toMatchObject({ ok: false, status: 403 })
-    expect(textOf(res)).toContain('403 INVALID_API_KEY')
+    expect(textOf(res)).toContain('rejected (403 INVALID_API_KEY)')
     expect(textOf(res)).toContain('BELIQ_ADMIN_API_KEY')
     await c.close()
   })
@@ -242,6 +242,18 @@ describe('creating a data key in file mode', () => {
     await c.close()
   })
 
+  it.skipIf(process.platform === 'win32')('takes a BELIQ_OUTPUT_DIR reached through a link', async () => {
+    const real = path.join(tmp, 'real')
+    await mkdir(real)
+    const link = path.join(tmp, 'link')
+    await symlink(real, link)
+    const c = await connect(await startApi(managementRoutes()), { outputDir: link, secretDelivery: 'file' })
+    const res = await c.callTool({ name: 'beliq_create_api_key', arguments: { name: KEY.name, mode: 'test' } })
+    expect(res.isError).toBeFalsy()
+    expect(await readFile(path.join(real, 'secrets', `${KEY.id}.key`), 'utf8')).toBe(`${SECRET}\n`)
+    await c.close()
+  })
+
   it('creates no key when BELIQ_OUTPUT_DIR is not set', async () => {
     const c = await connect(await startApi(managementRoutes()), { outputDir: undefined, secretDelivery: 'file' })
     const res = await c.callTool({ name: 'beliq_create_api_key', arguments: { name: KEY.name, mode: 'test' } })
@@ -270,5 +282,23 @@ describe('creating a data key in file mode', () => {
     expect(res.isError).toBeFalsy()
     expect(res.structuredContent).toMatchObject({ secret: SECRET })
     await c.close()
+  })
+})
+
+describe('a create whose answer never arrives', () => {
+  it('says the key may exist and to list the keys before trying again', async () => {
+    // The API takes the request and never answers, and the call is cancelled.
+    api = createServer((req) => {
+      req.resume()
+    })
+    await new Promise<void>((resolve) => api!.listen(0, '127.0.0.1', resolve))
+    const baseUrl = `http://127.0.0.1:${(api.address() as AddressInfo).port}`
+    const client = createAdminClient({ adminApiKey: ADMIN_KEY, baseUrl, auth: 'header' })
+    const controller = new AbortController()
+    setTimeout(() => controller.abort(), 100)
+    const res = await runCreateApiKey({ name: KEY.name, mode: 'test' }, { client, config: { outputDir: tmp, secretDelivery: 'file' } }, controller.signal)
+    api.closeAllConnections()
+    expect(res.isError).toBe(true)
+    expect(textOf(res)).toContain('call beliq_list_api_keys before trying again')
   })
 })

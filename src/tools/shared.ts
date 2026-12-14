@@ -6,6 +6,7 @@ import {
   isProfileAllowedForStandard,
   profilesForStandard,
   retryClass,
+  type ApiErrorCode,
   type DocumentInput,
   type Invoice,
   type ValidationResult,
@@ -162,6 +163,8 @@ export interface CheckAccountResult {
   message: string
 }
 
+const INVALID_API_KEY: ApiErrorCode = 'INVALID_API_KEY'
+
 /** Which allowance the quota is, per https://docs.beliq.eu/api-reference/authentication/#verifying-a-key */
 function keyModeText(livemode: boolean): string {
   return livemode
@@ -198,8 +201,8 @@ export async function runCheckAccount(deps: ServerDeps, signal?: AbortSignal): P
   } catch (err) {
     if (err instanceof BeliqApiError) {
       const message =
-        err.code === 'INVALID_API_KEY'
-          ? `beliq API key rejected (403 INVALID_API_KEY): ${err.message} Check the key set in BELIQ_API_KEY.`
+        err.code === INVALID_API_KEY
+          ? `beliq API key rejected (${err.status} ${err.code}): ${err.message} Check the key set in BELIQ_API_KEY.`
           : `Credential check failed (${err.status}${err.code ? ` ${err.code}` : ''}): ${err.message}`
       return reply({ ok: false, status: err.status, message })
     }

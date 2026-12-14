@@ -1,4 +1,4 @@
-import { lstat, mkdir, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, stat, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 
 /** The folder under BELIQ_OUTPUT_DIR that holds new secrets, one file each. */
@@ -26,7 +26,8 @@ export async function prepareSecretsDir(outputDir: string | undefined): Promise<
   if (!isAbsolute(outputDir)) {
     throw new SecretFileError(`BELIQ_OUTPUT_DIR is '${outputDir}', which is not an absolute path.`)
   }
-  const base = await lstat(outputDir).catch(() => undefined)
+  // The named folder may be reached through a link, such as /tmp on macOS; only secrets/ may not.
+  const base = await stat(outputDir).catch(() => undefined)
   if (!base?.isDirectory()) {
     throw new SecretFileError(`BELIQ_OUTPUT_DIR, ${outputDir}, is not an existing folder.`)
   }
@@ -36,18 +37,18 @@ export async function prepareSecretsDir(outputDir: string | undefined): Promise<
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err
   }
-  const stat = await lstat(dir)
-  if (stat.isSymbolicLink() || !stat.isDirectory()) {
+  const info = await lstat(dir)
+  if (info.isSymbolicLink() || !info.isDirectory()) {
     throw new SecretFileError(`${dir} is not a plain folder. Move it away, or name another BELIQ_OUTPUT_DIR.`)
   }
   // Windows keeps access in ACLs, which these POSIX bits do not show.
   if (process.platform !== 'win32') {
-    if (process.getuid && stat.uid !== process.getuid()) {
+    if (process.getuid && info.uid !== process.getuid()) {
       throw new SecretFileError(`${dir} belongs to another user. Name another BELIQ_OUTPUT_DIR.`)
     }
-    if ((stat.mode & 0o777) !== DIR_MODE) {
+    if ((info.mode & 0o777) !== DIR_MODE) {
       throw new SecretFileError(
-        `${dir} has mode ${(stat.mode & 0o777).toString(8)}, and a folder for secrets needs 700. Run chmod 700 on it, or name another BELIQ_OUTPUT_DIR.`
+        `${dir} has mode ${(info.mode & 0o777).toString(8)}, and a folder for secrets needs 700. Run chmod 700 on it, or name another BELIQ_OUTPUT_DIR.`
       )
     }
   }

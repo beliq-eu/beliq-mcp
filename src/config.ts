@@ -62,7 +62,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 function adminConfig(adminApiKey: string, env: NodeJS.ProcessEnv, common: Common): AdminConfig {
   if (!adminApiKey.startsWith(ADMIN_KEY_PREFIX)) {
     throw new Error(
-      `BELIQ_ADMIN_API_KEY holds a key that is not an admin key (${ADMIN_KEY_PREFIX}). Set a data key in BELIQ_API_KEY instead.`
+      `BELIQ_ADMIN_API_KEY does not hold an admin key: it does not start with ${ADMIN_KEY_PREFIX}. Put the admin key from the beliq dashboard there.`
     )
   }
   const delivery = env.BELIQ_SECRET_DELIVERY?.trim().toLowerCase() || 'file'
