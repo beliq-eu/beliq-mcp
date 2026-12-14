@@ -15,7 +15,7 @@ import type { ServerDeps } from '../deps.js'
 import type { ConvertInput, GenerateInput, ParseInput, ValidateInput } from '../schema.js'
 import { summarizeConvert, summarizeGenerate, summarizeParse, summarizeValidation } from '../summary.js'
 
-function errorResult(message: string): CallToolResult {
+export function errorResult(message: string): CallToolResult {
   return { content: [{ type: 'text', text: message }], isError: true }
 }
 
@@ -63,7 +63,7 @@ function apiErrorResult(err: BeliqApiError): CallToolResult {
 }
 
 /** A failure of an API call as a tool error, or undefined for a fault the server should throw. */
-function callErrorResult(err: unknown): CallToolResult | undefined {
+export function callErrorResult(err: unknown): CallToolResult | undefined {
   if (err instanceof BeliqApiError) return apiErrorResult(err)
   if (retryClass(err) === 'budget') return unavailableResult(err)
   return undefined
@@ -198,9 +198,9 @@ export async function runCheckAccount(deps: ServerDeps, signal?: AbortSignal): P
   } catch (err) {
     if (err instanceof BeliqApiError) {
       const message =
-        err.status === 401
-          ? 'beliq API key rejected (401). Check the key set in BELIQ_API_KEY.'
-          : `Credential check failed (${err.status}): ${err.message}`
+        err.code === 'INVALID_API_KEY'
+          ? `beliq API key rejected (403 INVALID_API_KEY): ${err.message} Check the key set in BELIQ_API_KEY.`
+          : `Credential check failed (${err.status}${err.code ? ` ${err.code}` : ''}): ${err.message}`
       return reply({ ok: false, status: err.status, message })
     }
     if (retryClass(err) === 'budget') {

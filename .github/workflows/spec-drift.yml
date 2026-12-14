@@ -1,0 +1,32 @@
+name: Spec drift
+
+# Catches openapi.management.json, the Management part of the API document that
+# admin mode calls, differing from the deployed one in any field, enum value,
+# error code or description. A red run means: run
+# `npm run sync:spec && npm run gen:types`, check the admin tools against the
+# change, and open a PR. A change merged in beliq's API and not deployed yet
+# shows here only once it is deployed.
+# Runs on every change as well as weekly, like the SDKs' own drift jobs.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 6 * * 1' # Mondays 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci
+      - run: npm run spec:drift

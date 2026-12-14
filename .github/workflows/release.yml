@@ -84,6 +84,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Generated types match openapi.management.json
+        run: npm run openapi:check
+
       - name: Lint
         run: npm run lint
 

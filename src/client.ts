@@ -1,5 +1,5 @@
 import { Beliq } from '@beliq/sdk'
-import type { Config } from './config.js'
+import type { DocumentConfig } from './config.js'
 
 /**
  * An MCP client's own SDK ends a request after 60 seconds by default, and the
@@ -12,7 +12,7 @@ import type { Config } from './config.js'
 export const RETRY_BUDGET_MS = 10_000
 export const TIMEOUT_MS = 45_000
 
-export function createClient(config: Config): Beliq {
+export function createClient(config: DocumentConfig): Beliq {
   return new Beliq({
     apiKey: config.apiKey,
     baseUrl: config.baseUrl,

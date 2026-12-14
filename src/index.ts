@@ -5,6 +5,8 @@
 import { createRequire } from 'node:module'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
+import { createAdminClient } from './admin/client.js'
+import { registerAdminTools } from './admin/register.js'
 import { createClient } from './client.js'
 import { loadConfig } from './config.js'
 import { registerAllTools } from './tools/register.js'
@@ -21,13 +23,18 @@ async function main(): Promise<void> {
     process.exit(1)
   }
 
-  const client = createClient(config)
   const server = new McpServer({ name: 'beliq-mcp', version })
-  registerAllTools(server, { client })
+  // One kind of tool per process: the admin tools never share a server with
+  // the document tools, which read invoices from strangers.
+  if (config.mode === 'admin') {
+    registerAdminTools(server, { client: createAdminClient(config), config })
+  } else {
+    registerAllTools(server, { client: createClient(config) })
+  }
 
   const transport = new StdioServerTransport()
   await server.connect(transport)
-  console.error(`[beliq-mcp] v${version} ready on stdio (base ${config.baseUrl})`)
+  console.error(`[beliq-mcp] v${version} ready on stdio, ${config.mode} mode (base ${config.baseUrl})`)
 }
 
 main().catch((err) => {

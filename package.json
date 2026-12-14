@@ -1,6 +1,6 @@
 {
   "name": "beliq-mcp",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "beliq MCP server: generate, validate, parse and convert EU e-invoices (XRechnung, ZUGFeRD, Factur-X, Peppol BIS) for MCP clients. Delivery through beliq is in development.",
   "mcpName": "io.github.beliq-eu/beliq-mcp",
   "license": "MIT",
@@ -39,6 +39,7 @@
   },
   "files": [
     "dist",
+    "skill",
     "CHANGELOG.md"
   ],
   "publishConfig": {
@@ -54,6 +55,10 @@
     "lint:fix": "eslint . --fix",
     "test": "vitest run --exclude test/integration.test.ts",
     "test:integration": "vitest run test/integration.test.ts",
+    "sync:spec": "node scripts/sync-spec.mjs",
+    "gen:types": "node scripts/gen-types.mjs",
+    "openapi:check": "node scripts/gen-types.mjs --check",
+    "spec:drift": "node scripts/check-live-drift.mjs",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
@@ -67,6 +72,7 @@
     "@types/node": "^24.19.2",
     "eslint": "^10.11.0",
     "globals": "^17.12.0",
+    "openapi-typescript": "^7.13.0",
     "typescript": "^5.5.4",
     "typescript-eslint": "^8.70.1",
     "vitest": "^4.0.0",

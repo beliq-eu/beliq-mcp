@@ -5,6 +5,28 @@ breaking change; the rest of its changes are in the git history between the
 version tags (https://github.com/beliq-eu/beliq-mcp/tags). 0.1.0 is on npm
 without a tag. Dates are the npm publish date, in UTC.
 
+## 0.7.0 - 2026-12-14
+
+- Admin mode. With an admin key (`blq_admin_`) in the new variable
+  `BELIQ_ADMIN_API_KEY`, the server offers admin tools instead of the
+  document tools: `beliq_check_account` (the organization, its plan, and the
+  key's expiry, with a warning within 14 days of it), `beliq_get_setup_status`,
+  `beliq_list_api_keys`, `beliq_get_api_key`, `beliq_create_api_key` and
+  `beliq_revoke_api_key`, and the prompt `beliq_setup_account`. They call the
+  Management routes of the API document 0.37.0.
+- `beliq_create_api_key` writes the new secret to a file of mode 600 in
+  `<BELIQ_OUTPUT_DIR>/secrets/`, a folder of mode 700 with a `.gitignore`, and
+  returns the path, not the secret. `BELIQ_SECRET_DELIVERY=inline` returns
+  the secret instead.
+- The server refuses to start with both `BELIQ_API_KEY` and
+  `BELIQ_ADMIN_API_KEY` set, with an admin key in `BELIQ_API_KEY`, or with a
+  data key in `BELIQ_ADMIN_API_KEY`.
+- A second skill, `skill/beliq-setup-account/SKILL.md`. Both skills now ship
+  in the npm package and the MCPB bundle.
+- `beliq_check_account` reports a refused key as `403 INVALID_API_KEY`, the
+  status and code the API sends. Before, its text said 401.
+- `@beliq/sdk` ^0.7.7.
+
 ## 0.6.0 - 2026-12-06
 
 - Breaking: the server needs Node.js 24 or later. `engines.node` and the MCPB

@@ -848,7 +848,7 @@ describe('beliq MCP server (in-memory round-trip)', () => {
     await c.close()
   })
 
-  it('check_account reports a rejected key as ok:false on a 401', async () => {
+  it('check_account reports a refused key as ok:false with the 403 and its code', async () => {
     const client: BeliqClient = {
       livemode: true,
       validate: async () => {
@@ -864,17 +864,17 @@ describe('beliq MCP server (in-memory round-trip)', () => {
         throw new Error('unused')
       },
       me: async () => {
-        throw new BeliqApiError('Unauthorized', { status: 401, code: 'invalid_api_key' })
+        throw new BeliqApiError('The provided API key is invalid or has been revoked.', { status: 403, code: 'INVALID_API_KEY' })
       },
     }
     const c = await connect(client)
     const res = await c.callTool({ name: 'beliq_check_account', arguments: {} })
     const sc = res.structuredContent as Record<string, unknown>
     expect(sc.ok).toBe(false)
-    expect(sc.status).toBe(401)
+    expect(sc.status).toBe(403)
     // A key the API refused has no mode the API vouched for.
     expect(sc).not.toHaveProperty('livemode')
-    expect(textOf(res)).toMatch(/401/)
+    expect(textOf(res)).toContain('rejected (403 INVALID_API_KEY)')
     await c.close()
   })
 })
