@@ -82,6 +82,7 @@ function pathTakenResult(outputPath: string): CallToolResult {
 async function refuseUnwritableOutputPath(outputPath: string | undefined): Promise<CallToolResult | undefined> {
   if (!outputPath) return undefined
   try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- outputPath is the file the tool call asks to write; this only checks that it is free.
     await lstat(outputPath)
     return pathTakenResult(outputPath)
   } catch (err) {
@@ -109,6 +110,7 @@ async function resolveDocument(input: { document?: string; documentPath?: string
     throw new BeliqInputError('Provide exactly one of document (XML text) or documentPath (a file path).')
   }
   if (hasDoc) return input.document as string
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- documentPath is the file the tool call asks to check, read with the rights of the person running the server.
   return readFile((input.documentPath as string).trim())
 }
 
@@ -294,6 +296,7 @@ export async function runGenerate(input: GenerateInput, deps: ServerDeps, signal
   let bytesWritten: number | undefined
   if (outputPath) {
     try {
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- outputPath is the file the tool call asks to write; `wx` refuses one that exists.
       await writeFile(outputPath, result.bytes, { flag: 'wx' })
       bytesWritten = result.bytes.byteLength
     } catch (err) {
@@ -388,6 +391,7 @@ export async function runConvert(input: ConvertInput, deps: ServerDeps, signal?:
   let bytesWritten: number | undefined
   if (outputPath) {
     try {
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- outputPath is the file the tool call asks to write; `wx` refuses one that exists.
       await writeFile(outputPath, result.bytes, { flag: 'wx' })
       bytesWritten = result.bytes.byteLength
     } catch (err) {

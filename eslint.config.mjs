@@ -1,11 +1,37 @@
 import js from '@eslint/js'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
+import security from 'eslint-plugin-security'
 
 export default tseslint.config(
   { ignores: ['dist/**', 'node_modules/**', 'coverage/**'] },
   js.configs.recommended,
   tseslint.configs.recommended,
+  security.configs.recommended,
+  {
+    // eslint-plugin-security. Its recommended set only warns; here every rule is an error,
+    // so a finding fails `npm run lint`. A finding that is safe gets an inline
+    // `eslint-disable-next-line` with its reason, never a baseline file.
+    rules: {
+      ...Object.fromEntries(
+        Object.keys(security.rules).map((rule) => [`security/${rule}`, 'error']),
+      ),
+      // It flags every `object[key]` whose key is not a literal. TypeScript already checks
+      // those keys against the object's type, so almost every finding would be noise.
+      'security/detect-object-injection': 'off',
+      // It flags every file read or write whose path is not a literal. In the rest of `src/`
+      // every path is fixed or comes from the configuration of the person running the server,
+      // and tests, scripts and examples run on a developer's machine, so it is off there. The
+      // block below turns it on for `src/tools/`, where the path comes from a tool call.
+      'security/detect-non-literal-fs-filename': 'off',
+    },
+  },
+  {
+    // A tool call names the path that these tools read or write, so each file access in
+    // `src/tools/` gives its reason inline.
+    files: ['src/tools/**'],
+    rules: { 'security/detect-non-literal-fs-filename': 'error' },
+  },
   {
     languageOptions: {
       ecmaVersion: 2022,
