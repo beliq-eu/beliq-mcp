@@ -22,8 +22,9 @@ export default tseslint.config(
       // It flags every file read or write whose path is not a literal. In the rest of `src/`
       // every path is fixed or comes from the configuration of the person running the server,
       // except the key file of `src/admin/secrets.ts`, named by a key id from the API that must
-      // match a UUID first. Tests, scripts and examples run on a developer's machine. So it is
-      // off there; the block below turns it on for `src/tools/`, where a tool call names the path.
+      // match a UUID first. Tests, scripts and examples set their own paths or take them from
+      // the person or workflow that runs them. So it is off there; the block below turns it on
+      // for `src/tools/`, where a tool call names the path.
       'security/detect-non-literal-fs-filename': 'off',
     },
   },
