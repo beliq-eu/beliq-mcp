@@ -1,3 +1,4 @@
+import path from 'node:path'
 import { DEFAULT_BASE_URL } from '@beliq/sdk'
 
 /** The prefix of an admin key, which manages an organization and cannot run a document route. */
@@ -13,6 +14,8 @@ interface Common {
 export interface DocumentConfig extends Common {
   mode: 'document'
   apiKey: string
+  /** Folders a documentPath may name besides the client's roots, from BELIQ_DOCUMENT_DIRS. */
+  documentDirs: string[]
 }
 
 /**
@@ -56,7 +59,22 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       'BELIQ_API_KEY is required. Create a key in the beliq dashboard under API Keys and set it in the MCP server env. For the admin tools, set an admin key in BELIQ_ADMIN_API_KEY instead.'
     )
   }
-  return { mode: 'document', apiKey, baseUrl, auth }
+  return { mode: 'document', apiKey, baseUrl, auth, documentDirs: documentDirs(env) }
+}
+
+/** BELIQ_DOCUMENT_DIRS lists absolute folders, separated like PATH: by `:`, or `;` on Windows. */
+function documentDirs(env: NodeJS.ProcessEnv): string[] {
+  const dirs = (env.BELIQ_DOCUMENT_DIRS ?? '')
+    .split(path.delimiter)
+    .map((dir) => dir.trim())
+    .filter((dir) => dir.length > 0)
+  const relative = dirs.find((dir) => !path.isAbsolute(dir))
+  if (relative) {
+    throw new Error(
+      `BELIQ_DOCUMENT_DIRS names '${relative}', which is not an absolute path. List absolute folders, separated by '${path.delimiter}'.`
+    )
+  }
+  return dirs
 }
 
 function adminConfig(adminApiKey: string, env: NodeJS.ProcessEnv, common: Common): AdminConfig {

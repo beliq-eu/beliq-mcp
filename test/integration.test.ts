@@ -21,7 +21,10 @@ const invoice = JSON.parse(
 ) as GenerateInput['invoice']
 
 live('beliq-mcp live (integration)', () => {
-  const deps = { client: new Beliq({ apiKey: KEY as string, baseUrl: process.env.BELIQ_BASE_URL }) }
+  const deps = {
+    client: new Beliq({ apiKey: KEY as string, baseUrl: process.env.BELIQ_BASE_URL }),
+    documentFolders: async () => ({ folders: [path.dirname(exampleXml)] }),
+  }
 
   it('check_account accepts the configured key and reports a plan', async () => {
     const res = await runCheckAccount(deps)

@@ -5,6 +5,20 @@ breaking change; the rest of its changes are in the git history between the
 version tags (https://github.com/beliq-eu/beliq-mcp/tags). 0.1.0 is on npm
 without a tag. Dates are the npm publish date, in UTC.
 
+## 0.8.0 - unreleased
+
+- Breaking: `documentPath` is read only inside an allowed folder, with every
+  link resolved: a root the MCP client shares with the server, or a folder in
+  the new variable `BELIQ_DOCUMENT_DIRS` (absolute paths, separated like
+  `PATH`). Any other path is refused before the file is opened. Before, the
+  server read any file the person running it could read, and sent it to the
+  API.
+- A `documentPath` file that does not start like XML or a PDF is refused, and
+  none of it is sent.
+- The MCPB bundle asks for an optional folder of invoice files, which it sets
+  in `BELIQ_DOCUMENT_DIRS`.
+- The server refuses to start with a relative folder in `BELIQ_DOCUMENT_DIRS`.
+
 ## 0.7.1 - 2026-12-14
 
 0.7.0 was tagged but never published: its release run stopped at a test that

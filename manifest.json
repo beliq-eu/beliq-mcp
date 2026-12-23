@@ -28,7 +28,8 @@
       "args": ["${__dirname}/dist/index.js"],
       "env": {
         "BELIQ_API_KEY": "${user_config.api_key}",
-        "BELIQ_AUTH": "${user_config.auth}"
+        "BELIQ_AUTH": "${user_config.auth}",
+        "BELIQ_DOCUMENT_DIRS": "${user_config.document_dir}"
       }
     }
   },
@@ -46,6 +47,13 @@
       "description": "header (X-API-Key) or bearer (Authorization: Bearer).",
       "required": false,
       "default": "header"
+    },
+    "document_dir": {
+      "type": "directory",
+      "title": "Folder of invoice files",
+      "description": "The tools read an invoice file by path only inside this folder and its subfolders, or inside a folder the client shares as a root. Leave it empty to allow no folder here.",
+      "required": false,
+      "default": ""
     }
   },
   "compatibility": {
