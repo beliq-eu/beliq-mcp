@@ -48,7 +48,7 @@ describe('loadConfig', () => {
 
   it('reads the folders of BELIQ_DOCUMENT_DIRS, separated like PATH', () => {
     const a = path.resolve('/srv/invoices')
-    const b = path.resolve('/home/someone/Downloads')
+    const b = path.resolve('/srv/downloads')
     const env = { BELIQ_API_KEY: DATA, BELIQ_DOCUMENT_DIRS: ` ${a} ${path.delimiter}${path.delimiter}${b}` }
     expect(loadConfig(env)).toMatchObject({ documentDirs: [a, b] })
     expect(loadConfig({ BELIQ_API_KEY: DATA, BELIQ_DOCUMENT_DIRS: '' })).toMatchObject({ documentDirs: [] })
