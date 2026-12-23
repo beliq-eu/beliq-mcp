@@ -1,4 +1,4 @@
-import { access, constants, lstat, readFile, writeFile } from 'node:fs/promises'
+import { access, constants, lstat, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import {
@@ -15,6 +15,8 @@ import { sniffContentType, toBytes } from '@beliq/sdk/helpers'
 import type { ServerDeps } from '../deps.js'
 import type { ConvertInput, GenerateInput, ParseInput, ValidateInput } from '../schema.js'
 import { summarizeConvert, summarizeGenerate, summarizeParse, summarizeValidation } from '../summary.js'
+import { readDocumentFile } from './documentFile.js'
+import { BeliqInputError } from './inputError.js'
 
 export function errorResult(message: string): CallToolResult {
   return { content: [{ type: 'text', text: message }], isError: true }
@@ -23,9 +25,6 @@ export function errorResult(message: string): CallToolResult {
 function nonEmpty(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0
 }
-
-/** A bad tool input that should come back as a normal (non-fatal) tool error. */
-class BeliqInputError extends Error {}
 
 /** The convert targets for which the API can hand a hybrid PDF source back as a PDF. */
 const HYBRID_CONVERT_TARGETS = new Set(['facturx', 'zugferd'])
@@ -101,17 +100,21 @@ async function refuseUnwritableOutputPath(outputPath: string | undefined): Promi
 /**
  * Resolve a document-carrying input to the bytes/text the SDK reads. Exactly
  * one of document (inline XML) or documentPath (a file on disk) must be set; a
- * file is read as raw bytes so the SDK can sniff XML vs an embedded-XML PDF.
+ * file is read only inside an allowed folder, as raw bytes so the SDK can
+ * sniff XML vs an embedded-XML PDF.
  */
-async function resolveDocument(input: { document?: string; documentPath?: string }): Promise<string | Uint8Array> {
+async function resolveDocument(
+  input: { document?: string; documentPath?: string },
+  deps: ServerDeps,
+  signal?: AbortSignal
+): Promise<string | Uint8Array> {
   const hasDoc = nonEmpty(input.document)
   const hasPath = nonEmpty(input.documentPath)
   if (hasDoc === hasPath) {
     throw new BeliqInputError('Provide exactly one of document (XML text) or documentPath (a file path).')
   }
   if (hasDoc) return input.document as string
-  // eslint-disable-next-line security/detect-non-literal-fs-filename -- documentPath is the file the tool call asks to check, read with the rights of the person running the server.
-  return readFile((input.documentPath as string).trim())
+  return readDocumentFile((input.documentPath as string).trim(), await deps.documentFolders(signal))
 }
 
 /**
@@ -124,7 +127,7 @@ async function resolveDocument(input: { document?: string; documentPath?: string
 export async function runValidate(input: ValidateInput, deps: ServerDeps, signal?: AbortSignal): Promise<CallToolResult> {
   let document: DocumentInput
   try {
-    document = await resolveDocument(input)
+    document = await resolveDocument(input, deps, signal)
   } catch (err) {
     if (err instanceof BeliqInputError) return errorResult(err.message)
     return errorResult(`Could not read the document: ${(err as Error).message}`)
@@ -224,7 +227,7 @@ export async function runCheckAccount(deps: ServerDeps, signal?: AbortSignal): P
 export async function runParse(input: ParseInput, deps: ServerDeps, signal?: AbortSignal): Promise<CallToolResult> {
   let document: DocumentInput
   try {
-    document = await resolveDocument(input)
+    document = await resolveDocument(input, deps, signal)
   } catch (err) {
     if (err instanceof BeliqInputError) return errorResult(err.message)
     return errorResult(`Could not read the document: ${(err as Error).message}`)
@@ -349,7 +352,7 @@ export async function runGenerate(input: GenerateInput, deps: ServerDeps, signal
 export async function runConvert(input: ConvertInput, deps: ServerDeps, signal?: AbortSignal): Promise<CallToolResult> {
   let document: string | Uint8Array
   try {
-    document = await resolveDocument(input)
+    document = await resolveDocument(input, deps, signal)
   } catch (err) {
     if (err instanceof BeliqInputError) return errorResult(err.message)
     return errorResult(`Could not read the document: ${(err as Error).message}`)

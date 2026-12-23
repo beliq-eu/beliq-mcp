@@ -1,4 +1,5 @@
 import type { Beliq } from '@beliq/sdk'
+import type { DocumentFolders } from './documentFolders.js'
 
 /**
  * The subset of the @beliq/sdk client the tools use. The real `Beliq` satisfies
@@ -10,4 +11,6 @@ export type BeliqClient = Pick<Beliq, 'validate' | 'me' | 'parse' | 'generate' |
 
 export interface ServerDeps {
   client: BeliqClient
+  /** The folders a documentPath may name, read at each call. */
+  documentFolders: DocumentFolders
 }

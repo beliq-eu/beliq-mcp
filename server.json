@@ -29,6 +29,11 @@
           "description": "How the key is sent: header (X-API-Key) or bearer (Authorization: Bearer).",
           "default": "header",
           "choices": ["header", "bearer"]
+        },
+        {
+          "name": "BELIQ_DOCUMENT_DIRS",
+          "description": "Absolute folders the tools may read invoice files from by path, besides the client's roots. Separated by : (; on Windows).",
+          "default": ""
         }
       ]
     }

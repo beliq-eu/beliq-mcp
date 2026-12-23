@@ -45,7 +45,13 @@ async function outageThenValid(retryAfterSeconds: number): Promise<Scripted> {
   return { baseUrl: `http://127.0.0.1:${port}`, requests: () => count }
 }
 
-const config = (baseUrl: string) => ({ mode: 'document' as const, apiKey: 'blq_test_budget', baseUrl, auth: 'header' as const })
+const config = (baseUrl: string) => ({
+  mode: 'document' as const,
+  apiKey: 'blq_test_budget',
+  baseUrl,
+  auth: 'header' as const,
+  documentDirs: [],
+})
 
 describe('the client the server builds', () => {
   it('retries an outage whose Retry-After fits the budget', async () => {

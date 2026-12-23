@@ -157,7 +157,7 @@ function recordingClient(
 
 async function connect(client: BeliqClient): Promise<Client> {
   const server = new McpServer({ name: 'beliq-mcp', version: 'test' })
-  registerAllTools(server, { client })
+  registerAllTools(server, { client, documentFolders: async () => ({ folders: [tmpDir] }) })
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   const c = new Client({ name: 'test-client', version: 'test' })
   await Promise.all([server.connect(serverTransport), c.connect(clientTransport)])

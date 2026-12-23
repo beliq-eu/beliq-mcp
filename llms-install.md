@@ -24,6 +24,8 @@ Add this entry under `mcpServers` in the MCP settings file of the client you are
 
 Leave out `BELIQ_AUTH` and `BELIQ_BASE_URL`. Their defaults are right unless the user asks for something else.
 
+The tools read an invoice file by path, which a PDF always needs, only inside a folder the user allowed: a root your client shares with the server, or a folder in `BELIQ_DOCUMENT_DIRS`. Ask the user which folder holds their invoice files, and add it to `env` as an absolute path, for example `"BELIQ_DOCUMENT_DIRS": "/absolute/path/to/invoices"`. Several folders are separated by `:`, or `;` on Windows. Do not add the home folder or the whole workspace unless the user asks for it.
+
 ## 3. Let the user put in the API key
 
 Do not ask the user for the key in the chat. Text in the chat goes to the model provider, so a key typed there has left the user's machine.

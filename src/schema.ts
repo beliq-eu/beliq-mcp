@@ -34,6 +34,10 @@ function pdfInputShape(description: string) {
     .describe(description)
 }
 
+/** Where a documentPath may point, said in every tool that takes one. */
+const DOCUMENT_PATH_SCOPE =
+  'The server reads only a file inside a folder the user allowed: a root of the MCP client, or a folder in BELIQ_DOCUMENT_DIRS.'
+
 export const validateInputShape = {
   document: z
     .string()
@@ -45,7 +49,7 @@ export const validateInputShape = {
     .min(1)
     .optional()
     .describe(
-      'Path to an invoice file on disk: an XML document, or a PDF carrying embedded XML (Factur-X / ZUGFeRD). Provide this OR document.'
+      `Path to an invoice file on disk: an XML document, or a PDF carrying embedded XML (Factur-X / ZUGFeRD). Provide this OR document. ${DOCUMENT_PATH_SCOPE}`
     ),
   format: z
     .enum(LIVE_VALIDATE_FORMATS)
@@ -172,7 +176,7 @@ export const parseInputShape = {
     .min(1)
     .optional()
     .describe(
-      'Path to an invoice file on disk: a UBL/CII XML, or a Factur-X / ZUGFeRD PDF. Provide this OR document.'
+      `Path to an invoice file on disk: a UBL/CII XML, or a Factur-X / ZUGFeRD PDF. Provide this OR document. ${DOCUMENT_PATH_SCOPE}`
     ),
   format: z
     .enum(LIVE_PARSE_FORMATS)
@@ -316,7 +320,7 @@ export const convertInputShape = {
     .min(1)
     .optional()
     .describe(
-      'Path to the source invoice on disk: a UBL/CII XML, or a Factur-X / ZUGFeRD PDF. Provide this OR document.'
+      `Path to the source invoice on disk: a UBL/CII XML, or a Factur-X / ZUGFeRD PDF. Provide this OR document. ${DOCUMENT_PATH_SCOPE}`
     ),
   targetFormat: z
     .enum(LIVE_CONVERT_TARGET_FORMATS)

@@ -27,7 +27,7 @@ describe('a parse of a PDF', () => {
     } as ParseResult
     const client: BeliqClient = { livemode: false, parse: async () => answer, validate: unused, generate: unused, convert: unused, me: unused }
     const server = new McpServer({ name: 'beliq-mcp', version: 'test' })
-    registerAllTools(server, { client })
+    registerAllTools(server, { client, documentFolders: async () => ({ folders: [] }) })
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
     const c = new Client({ name: 'test-client', version: 'test' })
     await Promise.all([server.connect(serverTransport), c.connect(clientTransport)])

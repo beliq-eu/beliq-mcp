@@ -9,6 +9,7 @@ import { createAdminClient } from './admin/client.js'
 import { registerAdminTools } from './admin/register.js'
 import { createClient } from './client.js'
 import { loadConfig } from './config.js'
+import { documentFolders } from './documentFolders.js'
 import { registerAllTools } from './tools/register.js'
 
 const require = createRequire(import.meta.url)
@@ -29,7 +30,10 @@ async function main(): Promise<void> {
   if (config.mode === 'admin') {
     registerAdminTools(server, { client: createAdminClient(config), config })
   } else {
-    registerAllTools(server, { client: createClient(config) })
+    registerAllTools(server, {
+      client: createClient(config),
+      documentFolders: documentFolders(server.server, config.documentDirs),
+    })
   }
 
   const transport = new StdioServerTransport()

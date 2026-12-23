@@ -47,7 +47,7 @@ async function callTool(
     timeoutMs: TIMEOUT_MS * SCALE,
   })
   const server = new McpServer({ name: 'beliq-mcp', version: 'test' })
-  registerAllTools(server, { client })
+  registerAllTools(server, { client, documentFolders: async () => ({ folders: [] }) })
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   const mcp = new Client({ name: 'test-client', version: 'test' })
   await Promise.all([server.connect(serverTransport), mcp.connect(clientTransport)])
@@ -192,7 +192,7 @@ describe('a tool call during an outage ends inside the MCP host limit', () => {
         // A budget long enough that the SDK waits out the 15-second Retry-After.
         const client = new SettleRecordingBeliq({ apiKey: 'blq_test_outage', baseUrl, retryBudgetMs: 120_000 })
         const server = new McpServer({ name: 'beliq-mcp', version: 'test' })
-        registerAllTools(server, { client })
+        registerAllTools(server, { client, documentFolders: async () => ({ folders: [] }) })
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
         const mcp = new Client({ name: 'test-client', version: 'test' })
         await Promise.all([server.connect(serverTransport), mcp.connect(clientTransport)])

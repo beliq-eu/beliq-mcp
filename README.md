@@ -40,6 +40,7 @@ An AI agent that installs the server for a user (Cline, for example) follows [ll
 | `BELIQ_SECRET_DELIVERY` | no | `file` | Admin mode: `file`, or `inline` to put a new secret into the tool result. |
 | `BELIQ_AUTH` | no | `header` | How the key is sent: `header` (X-API-Key) or `bearer` (Authorization: Bearer). |
 | `BELIQ_BASE_URL` | no | `https://api.beliq.eu` | The base URL the server sends its API requests to. |
+| `BELIQ_DOCUMENT_DIRS` | no | - | Absolute folders, separated by `:` (`;` on Windows), whose files the tools may read by path. See [Files the tools read](#files-the-tools-read). |
 
 The server refuses to start with both keys set, with an admin key in `BELIQ_API_KEY`, or with a data key in `BELIQ_ADMIN_API_KEY`, and names the right variable.
 
@@ -151,7 +152,14 @@ The structured result carries every field of the API's validation result. Its sh
 
 A successful convert means the API validated the converted XML before returning it. For a `facturx` or `zugferd` target at profile `en16931` that validation is the one for plain EN 16931 CII: no Factur-X profile schema is checked. It carries no verdict and no check depth. A converted document that fails comes back as a tool error that lists the failed rules.
 
-A PDF (Factur-X / ZUGFeRD) must be passed by `documentPath` for validate, parse and convert, not inlined as text.
+## Files the tools read
+
+`documentPath` names an invoice file on disk. A PDF (Factur-X / ZUGFeRD) must be passed that way for validate, parse and convert, not inlined as text. The server reads the file only when it is inside an allowed folder, both as written and with every link resolved:
+
+- a root that the MCP client shares with the server, for a client that supports roots, or
+- a folder in `BELIQ_DOCUMENT_DIRS`: absolute paths, separated by `:`, or `;` on Windows. The MCPB bundle for Claude Desktop asks for one such folder.
+
+Any other path is refused before the file is opened. A file that does not start like XML or a PDF (`%PDF-`) is refused too, and none of it is sent to beliq. Without these checks, text in an invoice, a web page or a tool result could lead the model to pass the path of any file the user can read, and the server would send that file to the API. `outputPath` is not limited to these folders.
 
 ## Outages and repeated calls
 

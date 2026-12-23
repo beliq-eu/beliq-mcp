@@ -37,8 +37,27 @@ describe('loadConfig', () => {
     })
   })
 
-  it('takes a data key alone as document mode', () => {
-    expect(loadConfig({ BELIQ_API_KEY: DATA, BELIQ_AUTH: 'bearer' })).toMatchObject({ mode: 'document', apiKey: DATA, auth: 'bearer' })
+  it('takes a data key alone as document mode, with no document folder', () => {
+    expect(loadConfig({ BELIQ_API_KEY: DATA, BELIQ_AUTH: 'bearer' })).toMatchObject({
+      mode: 'document',
+      apiKey: DATA,
+      auth: 'bearer',
+      documentDirs: [],
+    })
+  })
+
+  it('reads the folders of BELIQ_DOCUMENT_DIRS, separated like PATH', () => {
+    const a = path.resolve('/srv/invoices')
+    const b = path.resolve('/srv/downloads')
+    const env = { BELIQ_API_KEY: DATA, BELIQ_DOCUMENT_DIRS: ` ${a} ${path.delimiter}${path.delimiter}${b}` }
+    expect(loadConfig(env)).toMatchObject({ documentDirs: [a, b] })
+    expect(loadConfig({ BELIQ_API_KEY: DATA, BELIQ_DOCUMENT_DIRS: '' })).toMatchObject({ documentDirs: [] })
+  })
+
+  it('refuses a relative folder in BELIQ_DOCUMENT_DIRS', () => {
+    expect(() => loadConfig({ BELIQ_API_KEY: DATA, BELIQ_DOCUMENT_DIRS: '~/invoices' })).toThrow(
+      /BELIQ_DOCUMENT_DIRS names '~\/invoices', which is not an absolute path/
+    )
   })
 })
 
