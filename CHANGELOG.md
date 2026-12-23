@@ -7,8 +7,8 @@ without a tag. Dates are the npm publish date, in UTC.
 
 ## 0.8.0 - unreleased
 
-- Breaking: `documentPath` is read only inside an allowed folder, with every
-  link resolved: a root the MCP client shares with the server, or a folder in
+- Breaking: `documentPath` is read only inside an allowed folder, both as
+  written and with every link resolved: a root the MCP client shares with the server, or a folder in
   the new variable `BELIQ_DOCUMENT_DIRS` (absolute paths, separated like
   `PATH`). Any other path is refused before the file is opened. Before, the
   server read any file the person running it could read, and sent it to the

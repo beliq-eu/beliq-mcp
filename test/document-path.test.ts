@@ -164,6 +164,17 @@ describe('a documentPath outside every allowed folder is refused before it is re
     await s.close()
   })
 
+  it('through a link outside the folder that points into it', async () => {
+    await writeFile(path.join(allowed, 'invoice.xml'), XML)
+    await symlink(allowed, path.join(outside, 'shortcut'))
+    const s = await connect({ configured: [allowed] })
+    const res = await s.validate(path.join(outside, 'shortcut', 'invoice.xml'))
+    expect(res.isError).toBe(true)
+    expect(res.text).toContain('is outside the folders')
+    expect(s.sent).toHaveLength(0)
+    await s.close()
+  })
+
   it('with the same answer whether or not the file exists', async () => {
     const s = await connect({ configured: [allowed] })
     const res = await s.validate(path.join(outside, 'no-such-file.xml'))

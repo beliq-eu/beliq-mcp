@@ -154,7 +154,7 @@ A successful convert means the API validated the converted XML before returning 
 
 ## Files the tools read
 
-`documentPath` names an invoice file on disk. A PDF (Factur-X / ZUGFeRD) must be passed that way for validate, parse and convert, not inlined as text. The server reads the file only when, with every link resolved, it is inside an allowed folder:
+`documentPath` names an invoice file on disk. A PDF (Factur-X / ZUGFeRD) must be passed that way for validate, parse and convert, not inlined as text. The server reads the file only when it is inside an allowed folder, both as written and with every link resolved:
 
 - a root that the MCP client shares with the server, for a client that supports roots, or
 - a folder in `BELIQ_DOCUMENT_DIRS`: absolute paths, separated by `:`, or `;` on Windows. The MCPB bundle for Claude Desktop asks for one such folder.

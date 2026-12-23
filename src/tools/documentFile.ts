@@ -12,8 +12,8 @@ const NO_FOLLOW = constants.O_NOFOLLOW ?? 0
 
 /**
  * Read the file a tool call names in documentPath. The path is refused before
- * the file is opened unless, with every link resolved, it is a file inside one
- * of the allowed folders. The file is refused, and none of it sent, unless it
+ * the file is opened unless it is inside one of the allowed folders both as
+ * written and with every link resolved, and names a file. The file is refused, and none of it sent, unless it
  * starts like XML or a PDF.
  */
 export async function readDocumentFile(documentPath: string, allowed: AllowedFolders): Promise<Buffer> {
@@ -38,16 +38,13 @@ export async function readDocumentFile(documentPath: string, allowed: AllowedFol
 
 async function allowedFile(documentPath: string, allowed: AllowedFolders): Promise<string> {
   const folders = await existingFolders(allowed.folders)
-  let file: string
-  try {
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- resolves the links of the path to check it; realpath opens nothing.
-    file = await realpath(documentPath)
-  } catch (err) {
-    // A path that cannot be resolved is refused like any other outside path, so
-    // the answer does not say whether a file exists outside the folders.
-    if (insideAny(folders, path.resolve(documentPath))) throw err
+  // Checked on the path alone first, because resolving its links touches the
+  // filesystem: on Windows, realpath opens a UNC path, which connects to its host.
+  if (!insideAny([...allowed.folders, ...folders], path.resolve(documentPath))) {
     throw outsideFolders(documentPath, undefined, allowed)
   }
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- the path is inside an allowed folder as written; this resolves its links to check them too.
+  const file = await realpath(documentPath)
   if (!insideAny(folders, file)) throw outsideFolders(documentPath, file, allowed)
   return file
 }
